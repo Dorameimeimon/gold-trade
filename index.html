@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life百宝袋</title>
+<style>
+  :root{
+    --bg1:#fdf9ee; --bg2:#faf1d8;
+    --card:#ffffff; --line:#f0e4c4;
+    --text:#3d3320; --sub:#9a8f76; --gold:#c79a2e; --gold-deep:#b8860b;
+    --shadow:0 8px 24px rgba(160,120,30,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;
+       background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--text);font-size:14px;line-height:1.6;min-height:100vh;overflow-x:hidden}
+  /* 可爱背景点缀 */
+  .deco{position:fixed;border-radius:50%;opacity:.55;z-index:0;pointer-events:none}
+  .spark{position:fixed;z-index:0;pointer-events:none;user-select:none}
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:54px 20px 80px}
+
+  h1{font-size:34px;font-weight:800;margin:0 0 8px;display:flex;align-items:center;justify-content:center;gap:12px;color:var(--gold-deep)}
+  h1 .emo{font-size:36px}
+  .sub{color:var(--sub);font-size:14px;text-align:center;margin-bottom:26px}
+
+  /* 搜索 + 添加 */
+  .toolbar{display:flex;justify-content:center;gap:12px;margin-bottom:40px;flex-wrap:wrap}
+  .search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;
+          padding:0 18px;height:44px;width:min(420px,72vw);box-shadow:var(--shadow)}
+  .search input{border:none;outline:none;flex:1;font-size:14px;background:transparent;color:var(--text)}
+  .search .mag{color:var(--sub);font-size:15px}
+  .addBtn{height:44px;border:none;border-radius:999px;padding:0 22px;cursor:pointer;
+          background:linear-gradient(180deg,#f2bd45,#dda427);color:#fff;font-size:14px;font-weight:700;
+          box-shadow:0 4px 12px rgba(200,150,30,.30);transition:filter .15s}
+  .addBtn:hover{filter:brightness(1.05)}
+
+  /* 卡片网格（居中） */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,210px));gap:22px;justify-content:center;max-width:920px;margin:0 auto}
+  .card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;
+        background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 14px 18px;
+        text-decoration:none;color:inherit;box-shadow:var(--shadow);transition:transform .15s ease,box-shadow .15s ease}
+  .card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(160,120,30,.18)}
+  .card .ic{width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+            font-size:27px;background:linear-gradient(160deg,#fdf3d6,#f7e6b2);margin-bottom:13px}
+  .card h3{font-size:15px;margin:0 0 4px;font-weight:700;color:var(--text);max-width:100%;
+           overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card .url{font-size:12px;color:var(--sub);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card .del{position:absolute;top:8px;right:10px;width:20px;height:20px;border:none;border-radius:50%;
+             background:#f3e3b8;color:#a08228;font-size:12px;line-height:20px;cursor:pointer;display:none;padding:0}
+  .card:hover .del{display:block}
+  .card .del:hover{background:#eccf8a;color:#7a5c0a}
+
+  .empty{color:var(--sub);text-align:center;padding:40px 0;display:none}
+
+  /* 弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(60,45,10,.35);display:none;align-items:center;justify-content:center;z-index:9}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:18px;padding:24px;width:min(360px,88vw);box-shadow:0 18px 50px rgba(90,60,10,.25)}
+  .modal h3{margin:0 0 16px;font-size:16px;color:var(--gold-deep);text-align:center}
+  .modal .fld{margin-bottom:12px}
+  .modal label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+  .modal input{width:100%;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:14px;color:var(--text);background:#fffdf6}
+  .modal input:focus{outline:none;border-color:var(--gold)}
+  .modal .ops{display:flex;gap:10px;margin-top:16px}
+  .modal .ops button{flex:1;height:38px;border:none;border-radius:10px;font-size:14px;cursor:pointer}
+  .mSave{background:linear-gradient(180deg,#f2bd45,#dda427);color:#fff;font-weight:700}
+  .mCancel{background:#f5eeda;color:var(--sub)}
+</style>
+</head>
+<body>
+<!-- 背景可爱点缀 -->
+<span class="deco" style="width:120px;height:120px;background:#ffe9a8;top:-30px;left:6%;"></span>
+<span class="deco" style="width:80px;height:80px;background:#ffd0d0;top:120px;right:8%;"></span>
+<span class="deco" style="width:60px;height:60px;background:#cde6c3;bottom:60px;left:10%;"></span>
+<span class="deco" style="width:100px;height:100px;background:#cfe3ff;bottom:40px;right:6%;"></span>
+<span class="deco" style="width:40px;height:40px;background:#ffcf6b;top:46%;left:46%;"></span>
+<span class="spark" style="top:80px;left:18%;font-size:26px;">✨</span>
+<span class="spark" style="top:200px;right:14%;font-size:22px;">⭐</span>
+<span class="spark" style="bottom:120px;left:24%;font-size:24px;">💛</span>
+<span class="spark" style="bottom:90px;right:20%;font-size:22px;">🌟</span>
+
+<div class="wrap">
+  <h1><span class="emo">🎁</span><span>Life百宝袋</span></h1>
+  <div class="sub">我的常用工具目录 · 点击卡片即可打开</div>
+
+  <div class="toolbar">
+    <div class="search"><span class="mag">🔍</span><input id="kw" type="text" placeholder="搜索一下你的百宝袋..."></div>
+    <button class="addBtn" id="addBtn">＋ 添加链接</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">没有找到匹配的链接</div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3>添加链接</h3>
+    <div class="fld"><label>名称 *</label><input id="mName" type="text" placeholder="例如：黄金买卖记录表"></div>
+    <div class="fld"><label>网址 *</label><input id="mUrl" type="text" placeholder="https://..."></div>
+    <div class="fld"><label>图标（可选，填一个 emoji）</label><input id="mIcon" type="text" placeholder="例如：🪙" maxlength="4"></div>
+    <div class="ops">
+      <button class="mCancel" id="mCancel">取消</button>
+      <button class="mSave" id="mSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY='life_box_links_v1';
+const DEFAULTS=[
+  {name:'黄金买卖记录表', url:'./黄金买卖记录表.html', icon:'🪙'},
+  {name:'年糕档案', url:'https://pet-health-record-12278.app.workbuddy.host/?sharecode=2KD2G5CFLU', icon:'🐾'}
+];
+let custom=[];
+try{custom=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){custom=[]}
+
+function host(u){
+  if(u.startsWith('./'))return '本页链接';
+  try{return new URL(u).hostname}catch(e){return u}
+}
+function allLinks(){return DEFAULTS.concat(custom.map(c=>({...c,_custom:true})))}
+
+function render(){
+  const kw=document.getElementById('kw').value.trim().toLowerCase();
+  const grid=document.getElementById('grid');
+  const list=allLinks().filter(l=>!kw||l.name.toLowerCase().includes(kw)||(l.url||'').toLowerCase().includes(kw));
+  grid.innerHTML=list.map((l)=>{
+    const del=l._custom?`<button class="del" data-i="${custom.indexOf(l)}" title="删除">×</button>`:'';
+    return `<a class="card" href="${l.url}" target="_blank" rel="noopener">
+      ${del}
+      <div class="ic">${l.icon||'🔗'}</div>
+      <h3 title="${l.name}">${l.name}</h3>
+      <div class="url" title="${l.url}">${host(l.url)}</div>
+    </a>`;
+  }).join('');
+  document.getElementById('empty').style.display=list.length?'none':'block';
+  grid.querySelectorAll('.del').forEach(b=>b.addEventListener('click',e=>{
+    e.preventDefault();e.stopPropagation();
+    const i=+b.dataset.i;
+    if(confirm('删除「'+custom[i].name+'」？')){
+      custom.splice(i,1);save();render();
+    }
+  }));
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(custom))}
+
+// 添加链接弹窗
+const mask=document.getElementById('mask');
+document.getElementById('addBtn').onclick=()=>{mask.classList.add('show');document.getElementById('mName').focus();};
+document.getElementById('mCancel').onclick=()=>mask.classList.remove('show');
+mask.addEventListener('click',e=>{if(e.target===mask)mask.classList.remove('show')});
+document.getElementById('mSave').onclick=()=>{
+  const name=document.getElementById('mName').value.trim();
+  let url=document.getElementById('mUrl').value.trim();
+  const icon=document.getElementById('mIcon').value.trim();
+  if(!name||!url){alert('请填写名称和网址');return;}
+  if(!/^https?:\/\//.test(url)&&!url.startsWith('./'))url='https://'+url;
+  custom.push({name,url,icon:icon||'🔗'});
+  save();render();mask.classList.remove('show');
+  document.getElementById('mName').value='';document.getElementById('mUrl').value='';document.getElementById('mIcon').value='';
+};
+
+document.getElementById('kw').addEventListener('input',render);
+render();
+</script>
+</body>
+</html>
