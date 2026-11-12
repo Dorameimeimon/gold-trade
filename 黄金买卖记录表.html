@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>黄金买卖记录表</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --line:#eceef3; --text:#14181f; --sub:#565d6d;
+    --gold:#c79a2e; --gold-soft:#eef2fb; --up:#b03a30; --down:#1e7d4f;
+    --accent:#4a6cc9; --shadow:0 10px 30px rgba(30,40,80,.06);
+    /* 全站统一字号 */
+    --fs-title:13px; --fs-val:13px; --fs-h2:13px; --fs-base:13px; --fs-sm:13px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;background:var(--bg);color:var(--text);font-size:var(--fs-base);line-height:1.6}
+  svg text{font-family:inherit;font-size:13px}
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 18px 64px}
+  h1{font-size:20px;font-weight:700;margin:0 0 14px;display:flex;align-items:center;justify-content:center;gap:10px}
+  h1 .ingot{display:inline-flex;width:34px;height:26px}
+  .sub{color:var(--sub);font-size:var(--fs-base);margin-bottom:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+  .card h2{font-size:var(--fs-h2);font-weight:700;margin:0 0 16px;display:flex;align-items:center;gap:8px}
+  .card h2::before{content:"";width:5px;height:15px;background:linear-gradient(180deg,#8aa6e6,#6f8fd6);border-radius:4px}
+  .mini-sel{margin-left:auto;height:31px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:var(--fs-sm);background:#ffffff;color:var(--text)}
+  /* 汇总卡片 */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  .kpi{background:linear-gradient(160deg,#ffffff,#f7f9fd);border:1px solid #c9d0de;border-radius:18px;padding:17px;box-shadow:0 2px 8px rgba(30,40,80,.08)}
+  .kpi .lab{color:var(--sub);font-size:var(--fs-sm);margin-bottom:9px}
+  .kpi .val{font-size:var(--fs-val);font-weight:700;letter-spacing:.3px}
+  .kpi .val small{font-size:var(--fs-sm);font-weight:500;color:var(--sub);margin-left:3px}
+  .up{color:var(--up)} .down{color:var(--down)}
+  /* 表单 */
+  .form{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:end}
+  .form .fld{display:flex;flex-direction:column;gap:6px}
+  .form label{font-size:var(--fs-sm);color:var(--sub)}
+  .form input,.form select{height:38px;border:1px solid var(--line);border-radius:11px;padding:0 10px;font-size:var(--fs-base);background:#ffffff;color:var(--text)}
+  .form input:focus,.form select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(111,143,214,.15)}
+  .btn{height:38px;border:none;border-radius:11px;background:linear-gradient(180deg,#86a3e0,#6f8fd6);color:#fff;font-weight:700;cursor:pointer;font-size:var(--fs-base);padding:0 18px;box-shadow:0 2px 6px rgba(80,110,190,.22)}
+  .btn:hover{filter:brightness(1.04)}
+  .btn.ghost{background:#ffffff;border:1px solid var(--line);color:var(--text);font-weight:500;box-shadow:none}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .price-set{background:linear-gradient(180deg,#f4f7fd,#eaf0fb);border:1px solid #d6e0f2;border-radius:14px;padding:11px 15px;display:flex;gap:12px;align-items:center}
+  .price-set input{width:120px;height:34px;border:1px solid #d6e0f2;border-radius:10px;padding:0 10px;background:#fff;font-size:var(--fs-base)}
+  /* 表格 */
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-base)}
+  th,td{padding:13px 8px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--line);white-space:nowrap;line-height:1.5}
+  th{color:var(--sub);font-weight:600;background:#faf4e8;font-size:var(--fs-sm)}
+  th:first-child{border-top-left-radius:10px} th:last-child{border-top-right-radius:10px}
+  tbody tr{transition:background .15s ease}
+  tbody tr:hover{background:#fbf6ec}
+  td.num{font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:var(--fs-sm);font-weight:600}
+  .tag.buy{background:#f7eed2;color:#7d600e}
+  .tag.sell{background:#e6f4ec;color:#1e7d4f}
+  .del{cursor:pointer;color:var(--sub);border:none;background:none;font-size:var(--fs-base)}
+  .del:hover{color:var(--down)}
+  .edit{color:var(--accent)}
+  .edit:hover{color:var(--accent);text-decoration:underline}
+  #fetchBtn{background:linear-gradient(180deg,#86a3e0,#6f8fd6);color:#fff;box-shadow:0 2px 6px rgba(80,110,190,.22)}
+  #fetchBtn:disabled{opacity:.6;cursor:default}
+  .empty{text-align:center;color:var(--sub);padding:30px 0}
+  /* 图表 */
+  .chart{width:100%;height:340px}
+  .foot{color:var(--sub);font-size:var(--fs-sm);margin-top:10px;line-height:1.7}
+  @media(max-width:820px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .form{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="ingot"><svg viewBox="0 0 48 36" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ybG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a0"/><stop offset="0.5" stop-color="#f4be3a"/><stop offset="1" stop-color="#c8840f"/></linearGradient></defs><path d="M7 22 C7 22 24 33 41 22 C41 30 33 33 24 33 C15 33 7 30 7 22 Z" fill="url(#ybG)" stroke="#b8780c" stroke-width="1.2" stroke-linejoin="round"/><path d="M11 22 C14 9 34 9 37 22 C29 26 19 26 11 22 Z" fill="url(#ybG)" stroke="#b8780c" stroke-width="1.2" stroke-linejoin="round"/><path d="M11 22 C5 18 5 11 9 10 C11 12 12 16 13 20 C12 21 11 22 11 22 Z" fill="url(#ybG)" stroke="#b8780c" stroke-width="1.2" stroke-linejoin="round"/><path d="M37 22 C43 18 43 11 39 10 C37 12 36 16 35 20 C36 21 37 22 37 22 Z" fill="url(#ybG)" stroke="#b8780c" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="24" cy="17" rx="11" ry="4" fill="#ffe9a8" opacity="0.7"/><ellipse cx="24" cy="13" rx="5" ry="2" fill="#fff6d8" opacity="0.9"/></svg></span>黄金买卖记录表</h1>
+
+  <div class="row" style="margin:-4px 0 18px;justify-content:center;gap:10px">
+    <button class="btn ghost" id="exportBtn" type="button">⬇ 导出备份</button>
+    <button class="btn ghost" id="importBtn" type="button">⬆ 导入备份</button>
+    <input id="importFile" type="file" accept="application/json" style="display:none">
+  </div>
+
+  <!-- 顶部汇总 -->
+  <div class="kpis" id="kpis">
+    <div class="kpi"><div class="lab">当前持仓</div><div class="val" id="kHolding">0<small>克</small></div></div>
+    <div class="kpi"><div class="lab">加权成本价</div><div class="val" id="kCost">—<small>元/克</small></div></div>
+    <div class="kpi"><div class="lab">持仓市值</div><div class="val" id="kMarket">0<small>元</small></div></div>
+    <div class="kpi"><div class="lab">当前持仓盈亏</div><div class="val" id="kFloat">0<small>元</small></div></div>
+    <div class="kpi"><div class="lab">已实现盈亏</div><div class="val" id="kReal">0<small>元</small></div></div>
+    <div class="kpi"><div class="lab">总收益(含持仓)</div><div class="val" id="kTotal">0<small>元</small></div></div>
+    <div class="kpi"><div class="lab">当前买入成本</div><div class="val" id="kHoldCost">0<small>元</small></div></div>
+    <div class="kpi"><div class="lab">卖出胜率</div><div class="val" id="kWin">—</div></div>
+  </div>
+
+  <!-- 现价设置 + 添加交易 -->
+  <div class="card">
+    <h2>录入交易</h2>
+    <div class="row" style="margin-bottom:14px">
+      <div class="price-set">
+        <span>当前金价(元/克)</span>
+        <input id="curPrice" type="number" step="0.01" placeholder="输入现价">
+        <button class="btn" id="fetchBtn" type="button">🌐 抓取实时金价</button>
+        <span id="priceStatus" style="color:var(--sub);font-size:var(--fs-sm)">用于计算持仓浮动盈亏</span>
+      </div>
+    </div>
+    <div class="form">
+      <div class="fld"><label>日期</label><input id="fDate" type="date"></div>
+      <div class="fld"><label>方向</label>
+        <select id="fType"><option value="buy">买入</option><option value="sell">卖出</option></select>
+      </div>
+      <div class="fld"><label>克重(克)</label><input id="fGram" type="number" step="0.01" placeholder="0.00"></div>
+      <div class="fld"><label>单价(元/克)</label><input id="fPrice" type="number" step="0.01" placeholder="0.00"></div>
+      <div class="fld"><label>操作</label>
+        <div class="row" style="gap:8px">
+          <button class="btn" id="addBtn">添加记录</button>
+          <button class="btn ghost" id="cancelEdit" style="display:none">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 交易流水 -->
+  <div class="card">
+    <h2>交易流水
+      <select id="statusFilter" class="mini-sel">
+        <option value="all">全部状态</option>
+        <option value="holding">持有中</option>
+        <option value="partial">部分卖出</option>
+        <option value="sold">已卖出</option>
+        <option value="sell">卖出记录</option>
+      </select>
+    </h2>
+    <table id="txTable">
+      <thead><tr>
+        <th>日期</th><th>方向</th><th>克重</th><th>单价(元)</th>
+        <th>金额(元)</th><th>该笔状态</th><th>该笔盈亏(元)</th><th>收益率</th><th></th>
+      </tr></thead>
+      <tbody id="txBody"></tbody>
+    </table>
+    <div class="empty" id="txEmpty">暂无记录，先在上方添加一笔交易吧</div>
+  </div>
+
+  <!-- 收益明细 -->
+  <div class="card">
+    <h2>卖出收益明细（已实现）</h2>
+    <table id="pnlTable">
+      <thead><tr>
+        <th>卖出日期</th><th>克重</th><th>卖出价</th><th>当时成本</th><th>净收益(元)</th><th>收益率</th>
+      </tr></thead>
+      <tbody id="pnlBody"></tbody>
+    </table>
+    <div class="empty" id="pnlEmpty">还没有卖出记录</div>
+  </div>
+
+  <!-- 累计收益曲线 -->
+  <div class="card">
+    <h2>累计收益曲线（已实现 + 浮动）</h2>
+    <svg class="chart" id="chart" viewBox="0 0 680 340" preserveAspectRatio="none"></svg>
+    <div class="foot">说明：金黄线=已实现盈亏(累计)，蓝线=含浮动总收益(累计)，绿线=当前持仓盈亏；纵轴单位为元，横轴为各笔交易日期。当前持仓盈亏随上方「当前金价」实时变化。</div>
+  </div>
+
+  <div class="foot">
+    核算方法：采用<b>加权平均法</b>计算持仓成本。买入按成交金额计入成本；卖出时按当时加权成本价核算该笔盈亏（已实现盈亏）。
+    当前持仓盈亏 = 持仓市值 − 持仓成本，随「当前金价」实时变化。所有数据仅保存在你的本机浏览器（localStorage），不会上传；换设备或换网址后用「导出/导入备份」迁移。
+  </div>
+</div>
+
+<script>
+const KEY='gold_trade_records_v1';
+let curPrice=0;
+let editId=null;
+let tx=load();
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(tx));render()}
+
+function fmt(n){return (n<0?'-':'')+Math.abs(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fnum(n,d=2){return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d})}
+
+// 核心核算：按时间顺序遍历，加权平均成本法
+function calc(){
+  let qty=0, cost=0, realized=0, win=0, sellCnt=0;
+  let cumReal=0, cumTotal=0;
+  const pnl=[], realPoints=[], totalPoints=[], unrealPoints=[];
+  const queue=[], buyStat={}, sellNet={}; // FIFO 仅用于展示每笔买入的剩余状态，核算仍用加权平均
+  const sorted=[...tx].sort((a,b)=>a.date.localeCompare(b.date));
+  sorted.forEach(t=>{
+    if(t.type==='buy'){
+      const amt=t.gram*t.price;
+      qty+=t.gram; cost+=amt+t.fee;
+      queue.push({id:t.id,remain:t.gram});
+      buyStat[t.id]={gram:t.gram,remain:t.gram};
+    }else{
+      const avg=cost/qty;
+      const gross=(t.price-avg)*t.gram;
+      const net=gross-t.fee;
+      realized+=net; cost-=avg*t.gram; qty-=t.gram;
+      sellCnt++; if(net>0) win++;
+      sellNet[t.id]={net,costBasis:avg*t.gram};
+      let need=t.gram;
+      while(need>0&&queue.length){
+        const f=queue[0];
+        const take=Math.min(f.remain,need);
+        f.remain-=take; need-=take;
+        if(buyStat[f.id]) buyStat[f.id].remain-=take;
+        if(f.remain<=0.000001) queue.shift();
+      }
+      pnl.push({date:t.date,gram:t.gram,price:t.price,avg,gross,fee:t.fee,net});
+    }
+    const avgCost=qty>0?cost/qty:0;
+    const market=qty*curPrice;
+    const unreal=qty>0?(market-cost):0;
+    cumReal=realized;
+    cumTotal=realized+unreal;
+    realPoints.push(cumReal);
+    totalPoints.push(cumTotal);
+    unrealPoints.push(unreal);
+  });
+  return {qty,cost,avg:qty>0?cost/qty:0,realized,win,sellCnt,pnl,realPoints,totalPoints,unrealPoints,buyStat,sellNet,
+          dates:sorted.map(t=>t.date),
+          market:qty*curPrice,unreal:qty>0?(qty*curPrice-cost):0};
+}
+
+function render(){
+  const r=calc();
+  document.getElementById('kHolding').innerHTML=fnum(r.qty,2)+'<small>克</small>';
+  document.getElementById('kCost').innerHTML=r.qty>0?fnum(r.avg,2)+'<small>元/克</small>':'—<small>元/克</small>';
+  document.getElementById('kMarket').innerHTML=fnum(r.market,2)+'<small>元</small>';
+  const fsign=r.unreal>=0?'up':'down';
+  document.getElementById('kFloat').innerHTML=
+    `<span class="${fsign}">${r.unreal>=0?'+':''}${fmt(r.unreal)}</span><small>元 (${r.avg>0?((r.unreal/r.cost*100).toFixed(2)):0}%)</small>`;
+  const rsign=r.realized>=0?'up':'down';
+  document.getElementById('kReal').innerHTML=`<span class="${rsign}">${r.realized>=0?'+':''}${fmt(r.realized)}</span><small>元</small>`;
+  const tsign=(r.realized+r.unreal)>=0?'up':'down';
+  document.getElementById('kTotal').innerHTML=`<span class="${tsign}">${(r.realized+r.unreal)>=0?'+':''}${fmt(r.realized+r.unreal)}</span><small>元</small>`;
+  // 当前买入成本 = 持有中（含部分卖出的剩余部分）买入金额求和
+  let holdCost=0;
+  tx.forEach(t=>{
+    if(t.type==='buy'){
+      const s=r.buyStat[t.id];
+      if(s&&s.remain>0.000001) holdCost+=s.remain*t.price;
+    }
+  });
+  document.getElementById('kHoldCost').innerHTML=fnum(holdCost,2)+'<small>元</small>';
+  document.getElementById('kWin').textContent=r.sellCnt>0?(r.win/r.sellCnt*100).toFixed(0)+'%':'—';
+
+  // 流水表
+  const body=document.getElementById('txBody');
+  const sorted=[...tx].sort((a,b)=>b.date.localeCompare(a.date));
+  const fSel=document.getElementById('statusFilter');
+  const fStatus=fSel?fSel.value:'all';
+  const statusKey=t=>{
+    if(t.type!=='buy')return 'sell';
+    const s=r.buyStat[t.id];
+    if(!s||s.remain<=0.000001)return 'sold';
+    if(s.remain<s.gram-0.000001)return 'partial';
+    return 'holding';
+  };
+  const rows=sorted.filter(t=>fStatus==='all'||statusKey(t)===fStatus);
+  body.innerHTML=rows.map(t=>{
+    const amt=t.gram*t.price;
+    const tag=t.type==='buy'?'<span class="tag buy">买入</span>':'<span class="tag sell">卖出</span>';
+    const sign=t.type==='buy'?'-':'+';
+    let status='—', pnlCell='—', rateCell='—';
+    const rateFmt=(v,base)=>(base>0&&isFinite(v))?`<span class="${v>=0?'up':'down'}">${v>=0?'+':''}${(v*100).toFixed(2)}%</span>`:'—';
+    if(t.type==='buy'){
+      const s=r.buyStat[t.id];
+      if(!s||s.remain<=0.000001){
+        status='<span style="color:#1e7d4f;font-weight:600">已卖出</span>';
+      }else{
+        // 该笔剩余持仓的当前盈亏：剩余克数按当前金价估值，成本按本笔买价+分摊手续费
+        const feePerGram=t.gram>0?t.fee/t.gram:0;
+        const costBasis=s.remain*(t.price+feePerGram);
+        const lotPnl=curPrice>0?(s.remain*curPrice-costBasis):null;
+        pnlCell=lotPnl===null?'—':`<span class="${lotPnl>=0?'up':'down'}">${lotPnl>=0?'+':''}${fmt(lotPnl)}</span>`;
+        rateCell=rateFmt(lotPnl!==null?lotPnl/costBasis:NaN,costBasis);
+        if(s.remain<s.gram-0.000001) status=`<span style="color:var(--accent)">部分卖出·剩${fnum(s.remain,2)}克</span>`;
+        else status='<span style="color:#7d600e;font-weight:600">持有中</span>';
+      }
+    }else{
+      const sn=r.sellNet[t.id]||{net:0,costBasis:0};
+      status='<span style="color:#1e7d4f;font-weight:600">已卖出</span>';
+      pnlCell=`<span class="${sn.net>=0?'up':'down'}">${sn.net>=0?'+':''}${fmt(sn.net)}</span>`;
+      rateCell=rateFmt(sn.net/sn.costBasis,sn.costBasis);
+    }
+    return `<tr>
+      <td>${t.date}</td><td>${tag}</td>
+      <td class="num">${fnum(t.gram,2)}</td>
+      <td class="num">${fnum(t.price,2)}</td>
+      <td class="num ${t.type==='buy'?'down':'up'}">${sign}${fmt(amt)}</td>
+      <td>${status}</td>
+      <td class="num">${pnlCell}</td>
+      <td class="num">${rateCell}</td>
+      <td><button class="del edit" onclick="editTx('${t.id}')">编辑</button> <button class="del" onclick="del('${t.id}')">删除</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('txEmpty').style.display=tx.length?'none':'block';
+
+  // 收益明细
+  const pb=document.getElementById('pnlBody');
+  pb.innerHTML=r.pnl.map(p=>{
+    const s=p.net>=0?'up':'down';
+    return `<tr>
+      <td>${p.date}</td><td class="num">${fnum(p.gram,2)}</td>
+      <td class="num">${fnum(p.price,2)}</td><td class="num">${fnum(p.avg,2)}</td>
+      <td class="num ${s}">${p.net>=0?'+':''}${fmt(p.net)}</td>
+      <td class="num ${s}">${p.avg>0?`${p.net>=0?'+':''}${((p.net/(p.avg*p.gram))*100).toFixed(2)}%`:'—'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('pnlEmpty').style.display=r.pnl.length?'none':'block';
+
+  drawChart(r);
+}
+
+function niceStep(span){
+  const raw=span/4;
+  const mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  const norm=raw/mag;
+  return (norm<=1?1:norm<=2?2:norm<=5?5:10)*mag;
+}
+function drawChart(r){
+  const svg=document.getElementById('chart');
+  // 用容器实际像素宽度作 viewBox，文字 1:1 渲染，不再被横向拉长
+  const W=Math.max(340,svg.clientWidth||680), H=340;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const padL=70,padR=56,padT=48,padB=56;
+  const n=r.realPoints.length;
+  if(n===0){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#565d6d" font-size="14">添加交易后显示收益曲线</text>`;return;}
+  const all=[...r.realPoints,...r.totalPoints,...r.unrealPoints];
+  let max=Math.max(...all,0), min=Math.min(...all,0);
+  if(max===min){max+=1;min-=1;}
+  const step=niceStep(max-min);
+  const tMin=Math.floor(min/step)*step, tMax=Math.ceil(max/step)*step;
+  const X=i=>padL+(W-padL-padR)*(n===1?0.5:i/(n-1));
+  const Y=v=>padT+(H-padT-padB)*(1-(v-tMin)/(tMax-tMin));
+  const LX=x=>Math.min(Math.max(x,padL+26),W-padR-26); // 防止首尾文字被裁切
+  const fmtTick=v=>v.toLocaleString('zh-CN',{maximumFractionDigits:step<1?1:0});
+  const lbl=v=>{ // 数据点金额标签
+    const a=Math.abs(v),s=v>=0?'+':'-';
+    return a>=100000?s+(a/10000).toFixed(1)+'万':s+Math.round(a).toLocaleString('zh-CN');
+  };
+  let g='<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1">'
+     +'<stop offset="0%" stop-color="#6f8fd6" stop-opacity=".14"/>'
+     +'<stop offset="100%" stop-color="#6f8fd6" stop-opacity="0"/></linearGradient></defs>';
+  // 网格线 + 纵轴刻度
+  for(let v=tMin;v<=tMax+1e-9;v+=step){
+    const y=Y(v);
+    g+=`<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="${Math.abs(v)<1e-9?'#c9cede':'#eef0f5'}" ${Math.abs(v)<1e-9?'stroke-dasharray="4 4"':''}/>`;
+    g+=`<text x="${padL-8}" y="${y+4}" text-anchor="end" fill="#565d6d">${fmtTick(v)}</text>`;
+  }
+  // 坐标轴
+  g+=`<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#d8dce6"/>`;
+  g+=`<line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#d8dce6"/>`;
+  g+=`<text x="${padL-8}" y="${padT-16}" text-anchor="end" fill="#565d6d">元</text>`;
+  g+=`<text x="${W-padR}" y="${H-8}" text-anchor="end" fill="#565d6d">交易日期 →</text>`;
+  // 横轴日期（最多约8个，防重叠、防裁切）
+  const xstep=Math.max(1,Math.ceil(n/8));
+  r.dates.forEach((d,i)=>{
+    if(i%xstep===0||i===n-1){
+      g+=`<text x="${LX(X(i))}" y="${H-padB+18}" text-anchor="middle" fill="#565d6d">${d.slice(2)}</text>`;
+    }
+  });
+  // 蓝色面积衬底
+  const base=Y(Math.max(tMin,Math.min(0,tMax)));
+  const area=r.totalPoints.map((v,i)=>`${i===0?'M':'L'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ')
+    +` L${X(n-1).toFixed(1)} ${base.toFixed(1)} L${X(0).toFixed(1)} ${base.toFixed(1)} Z`;
+  g+=`<path d="${area}" fill="url(#ga)"/>`;
+  // 折线
+  const line=(arr,color)=>{
+    const d=arr.map((v,i)=>`${i===0?'M':'L'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
+    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  };
+  g+=line(r.totalPoints,'#6f8fd6');
+  g+=line(r.realPoints,'#c79a2e');
+  g+=line(r.unrealPoints,'#3f9d6b');
+  // 数据点 + 金额标签（逐列做碰撞规避，防止文字叠在一起、压住日期）
+  const showAll=n<=10;
+  const txtColor={'#c79a2e':'#8a6a10','#6f8fd6':'#3f5cb0','#3f9d6b':'#1e7d4f'};
+  const dots=[];
+  const collect=(arr,color)=>arr.forEach((v,i)=>{
+    if(!showAll&&!(i%xstep===0||i===n-1))return;
+    dots.push({i,v,color});
+    g+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3.5" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
+  });
+  collect(r.realPoints,'#c79a2e');
+  collect(r.totalPoints,'#6f8fd6');
+  collect(r.unrealPoints,'#3f9d6b');
+  const byI={};
+  dots.forEach(d=>{(byI[d.i]=byI[d.i]||[]).push(d);});
+  Object.keys(byI).forEach(k=>{
+    const col=byI[k], i=+k;
+    // 首选位置：黄线在点上方，蓝/绿线在点下方（偏移加大，远离数据点与折线）
+    col.forEach(d=>{d.y=d.color==='#c79a2e'?Y(d.v)-12:Y(d.v)+20;});
+    // 自上而下保证最小间距 16px
+    col.sort((a,b)=>a.y-b.y);
+    for(let j=1;j<col.length;j++){if(col[j].y-col[j-1].y<16)col[j].y=col[j-1].y+16;}
+    // 底部不得压住横轴日期，超限时自下而上回推
+    const maxY=H-padB-8;
+    for(let j=col.length-1;j>=0;j--){if(col[j].y>maxY)col[j].y=maxY;}
+    for(let j=col.length-2;j>=0;j--){if(col[j].y>col[j+1].y-16)col[j].y=col[j+1].y-16;}
+    // 顶部不得越界
+    for(let j=0;j<col.length;j++){if(col[j].y<padT+2)col[j].y=padT+2;}
+    col.forEach(d=>{
+      // 白色描边晕圈：文字压到折线时依然清晰可读
+      g+=`<text x="${LX(X(i))}" y="${d.y.toFixed(1)}" text-anchor="middle" fill="${txtColor[d.color]}" font-weight="600" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${lbl(d.v)}</text>`;
+    });
+  });
+  // 图例（水平居中）
+  const lgItems=[['#c79a2e','已实现盈亏(累计)'],['#6f8fd6','含浮动总收益(累计)'],['#3f9d6b','当前持仓盈亏']];
+  g+=lgItems.map(it=>`<g class="lg"><rect y="12" width="16" height="3" rx="1.5" fill="${it[0]}"/><text x="25" y="17" fill="#5b6170">${it[1]}</text></g>`).join('');
+  svg.innerHTML=g;
+  // 按实际文字宽度计算居中起点
+  const lgs=svg.querySelectorAll('g.lg');
+  const ws=[];let totalW=0;
+  lgs.forEach(lg=>{const w=25+lg.querySelector('text').getComputedTextLength();ws.push(w);totalW+=w;});
+  totalW+=24*(lgs.length-1);
+  let sx=(W-totalW)/2;
+  lgs.forEach((lg,i)=>{lg.setAttribute('transform',`translate(${sx.toFixed(1)},0)`);sx+=ws[i]+24;});
+}
+
+function add(){
+  const date=document.getElementById('fDate').value||new Date().toISOString().slice(0,10);
+  const type=document.getElementById('fType').value;
+  const gram=parseFloat(document.getElementById('fGram').value);
+  const price=parseFloat(document.getElementById('fPrice').value);
+  if(!gram||!price||gram<=0||price<=0){alert('请填写有效的克重和单价');return;}
+  if(editId){
+    const t=tx.find(x=>x.id===editId);
+    if(t){t.date=date;t.type=type;t.gram=gram;t.price=price;t.fee=0;}
+    editId=null;
+    document.getElementById('addBtn').textContent='添加记录';
+    document.getElementById('cancelEdit').style.display='none';
+  }else{
+    tx.push({id:Date.now()+''+Math.floor(Math.random()*1000),date,type,gram,price,fee:0,note:''});
+  }
+  document.getElementById('fGram').value='';document.getElementById('fPrice').value='';
+  save();
+}
+function del(id){
+  if(editId===id){cancelEdit();}
+  tx=tx.filter(t=>t.id!==id);save();
+}
+function editTx(id){
+  const t=tx.find(x=>x.id===id); if(!t)return;
+  editId=id;
+  document.getElementById('fDate').value=t.date;
+  document.getElementById('fType').value=t.type;
+  document.getElementById('fGram').value=t.gram;
+  document.getElementById('fPrice').value=t.price;
+  document.getElementById('addBtn').textContent='保存修改';
+  document.getElementById('cancelEdit').style.display='';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function cancelEdit(){
+  editId=null;
+  document.getElementById('fDate').value=new Date().toISOString().slice(0,10);
+  document.getElementById('fGram').value='';document.getElementById('fPrice').value='';
+  document.getElementById('addBtn').textContent='添加记录';
+  document.getElementById('cancelEdit').style.display='none';
+}
+
+// 从网上自动抓取实时金价：国际现货金(USD/盎司) × 美元兑人民币汇率 → 元/克
+// 汇率源带多源容错 + 兜底汇率，避免单个源挂掉时整段抓取失败
+// 带超时的 fetch（默认 8s，避免源卡死时一直转圈）
+async function fetchJSON(url, ms){
+  const ctl=new AbortController();
+  const t=setTimeout(()=>ctl.abort(), ms||8000);
+  try{ const r=await fetch(url,{signal:ctl.signal}); if(!r.ok) throw new Error('http'); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+// 金价：gold-api.com（免费无 key + CORS 开放），失败自动重试 3 次（递增等待）
+async function getGoldPrice(){
+  let lastErr;
+  for(let i=0;i<3;i++){
+    try{
+      const d=await fetchJSON('https://api.gold-api.com/price/XAU',8000);
+      if(d&&typeof d.price==='number') return d.price;
+    }catch(e){ lastErr=e; }
+    if(i<2) await new Promise(r=>setTimeout(r,1000*(i+1)));
+  }
+  throw lastErr||new Error('gold');
+}
+// 汇率：多源容错 + 兜底 7.10
+async function getFx(){
+  const src=[
+    ()=>fetchJSON('https://api.frankfurter.dev/v1/latest?base=USD&symbols=CNY',6000).then(d=>d&&d.rates&&d.rates.CNY),
+    ()=>fetchJSON('https://open.er-api.com/v6/latest/USD',6000).then(d=>d&&d.rates&&d.rates.CNY)
+  ];
+  for(const s of src){ try{ const v=await s(); if(v) return {v,warn:false}; }catch(e){} }
+  return {v:7.10,warn:true};
+}
+async function fetchPrice(){
+  const btn=document.getElementById('fetchBtn');
+  const st=document.getElementById('priceStatus');
+  btn.disabled=true; btn.textContent='抓取中…';
+  st.textContent='正在从网上获取实时金价…'; st.style.color='var(--sub)';
+  try{
+    const [usdPerOz, fx]=await Promise.all([getGoldPrice(), getFx()]);
+    const cnyPerGram=usdPerOz*fx.v/31.1034768;
+    curPrice=+cnyPerGram.toFixed(2);
+    document.getElementById('curPrice').value=curPrice;
+    const now=new Date();
+    const pad=n=>String(n).padStart(2,'0');
+    const ts=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    let msg=`已更新 · ${ts}`;
+    if(fx.warn) msg+='（汇率源暂不可用，按 ≈7.10 估算）';
+    st.textContent=msg; st.style.color='var(--accent)';
+    render();
+  }catch(e){
+    st.textContent='实时金价获取失败（多为网络超时/受限），可手动输入现价，或稍后点按钮重试'; st.style.color='var(--down)';
+  }finally{
+    btn.disabled=false; btn.textContent='🌐 抓取实时金价';
+  }
+}
+
+document.getElementById('curPrice').addEventListener('input',e=>{curPrice=parseFloat(e.target.value)||0;render();});
+document.getElementById('addBtn').onclick=add;
+document.getElementById('cancelEdit').onclick=cancelEdit;
+document.getElementById('fetchBtn').onclick=fetchPrice;
+document.getElementById('statusFilter').addEventListener('change',render);
+
+// 导出/导入备份：在浏览器之间迁移数据（localStorage 按网址隔离，换网址数据不互通）
+function exportData(){
+  const blob=new Blob([JSON.stringify(tx,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  const d=new Date().toISOString().slice(0,10);
+  a.href=URL.createObjectURL(blob);
+  a.download=`黄金买卖记录_${d}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function importData(file){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    try{
+      const arr=JSON.parse(fr.result);
+      if(!Array.isArray(arr))throw new Error('格式不正确');
+      const map=new Map(tx.map(t=>[t.id,t]));
+      arr.forEach(t=>{
+        if(t&&t.id&&t.date&&t.type&&typeof t.gram==='number'&&typeof t.price==='number'){
+          t.fee=t.fee||0; t.note=t.note||'';
+          if(map.has(t.id)) map.set(t.id,t); else map.set(t.id,t);
+        }
+      });
+      tx=[...map.values()];
+      save();
+      alert('导入成功，共 '+tx.length+' 条记录');
+    }catch(e){ alert('导入失败：文件格式不正确'); }
+  };
+  fr.readAsText(file);
+}
+document.getElementById('exportBtn').onclick=exportData;
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)importData(f);e.target.value='';});
+
+// 初始化
+document.getElementById('fDate').value=new Date().toISOString().slice(0,10);
+render();
+fetchPrice(); // 打开即自动抓取实时金价
+// 若打开瞬间网络抖动导致失败且仍无金价，60 秒后自动静默重试一次
+setTimeout(()=>{ if(!curPrice) fetchPrice(); }, 60000);
+window.addEventListener('resize',()=>render()); // 窗口变化时按新宽度重绘图表
+</script>
+</body>
+</html>
